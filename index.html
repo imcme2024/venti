@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>人工呼吸器管理 - スタンドアロン版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:sans-serif;background:#f8fafc;touch-action:manipulation}
+.tabs{background:#fff;display:flex;border-bottom:2px solid #e5e7eb;position:sticky;top:0;z-index:100;overflow-x:auto}
+.tab{padding:16px 24px;color:#6b7280;cursor:pointer;border:none;background:transparent;font-size:14px;border-bottom:3px solid transparent;transition:all 0.05s;flex-shrink:0}
+.tab:hover{color:#3b82f6;background:#eff6ff}
+.tab.active{color:#fff;background:#3b82f6;border-bottom-color:#1e40af;font-weight:700;font-size:16px}
+.tab:first-child{position:sticky;left:0;background:#1e40af;color:#fff;font-weight:700;z-index:1}
+.tab:first-child:hover{background:#1d4ed8;color:#fff}
+.tab:first-child.active{background:#1e40af;color:#fff;border-bottom-color:#fff}
+.tab-content{display:none;padding:24px;max-width:1600px;margin:0 auto}
+.tab-content.active{display:block}
+.container{background:#fff;padding:24px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
+h1{color:#1f2937;margin-bottom:24px;font-size:24px;font-weight:700}
+.checker-section{background:#f9fafb;padding:20px;border-radius:8px;margin-bottom:24px;border:1px solid #e5e7eb}
+.checker-section h2{color:#374151;margin-bottom:12px;font-size:16px;font-weight:600}
+.patient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:20px}
+.patient-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:20px;cursor:pointer;transition:all 0.1s;transform:translateZ(0);will-change:transform,box-shadow}
+.patient-card:hover{border-color:#3b82f6;box-shadow:0 4px 12px rgba(59,130,246,0.15);transform:translateY(-2px)}
+.patient-card:active{transform:translateY(0);box-shadow:0 2px 6px rgba(59,130,246,0.1)}
+.patient-card h3{color:#1f2937;font-size:18px;margin-bottom:12px;font-weight:600}
+.patient-info{display:grid;gap:8px;font-size:14px}
+.patient-info div{display:flex;justify-content:space-between}
+.btn{border:none;padding:12px 24px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:all 0.05s;transform:translateZ(0);will-change:transform}
+.btn:active{transform:scale(0.96)}
+.btn-primary{background:#3b82f6;color:#fff}
+.btn-primary:hover{background:#2563eb}
+.btn-primary:active{background:#1d4ed8}
+.btn-success{background:#10b981;color:#fff}
+.btn-success:hover{background:#059669}
+.btn-success:active{background:#047857}
+.btn-secondary{background:#e5e7eb;color:#374151}
+.btn-secondary:hover{background:#d1d5db}
+.btn-secondary:active{background:#9ca3af}
+.btn-danger{background:#ef4444;color:#fff}
+.btn-danger:hover{background:#dc2626}
+.btn-danger:active{background:#b91c1c}
+.header-section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;padding:20px;background:#f9fafb;border-radius:8px}
+.header-item{display:flex;flex-direction:column;gap:6px}
+.header-item label{font-weight:600;font-size:13px;color:#6b7280}
+.header-item input{padding:8px 12px;border:1px solid #d1d5db;font-size:14px;border-radius:6px;background:#fff;width:100%;transition:border-color 0.05s}
+.header-item input:focus{outline:none;border-color:#3b82f6}
+.header-item.short{flex:1}
+.header-with-button{display:flex;align-items:flex-end;gap:20px}
+table{width:100%;border-collapse:collapse;margin-bottom:20px;table-layout:auto}
+th,td{border:1px solid #e5e7eb;padding:10px;text-align:center;font-size:13px}
+th{background:#f9fafb;color:#374151;font-weight:600}
+.category-header{background:#eff6ff;color:#1e40af;font-weight:600;text-align:left;padding-left:12px}
+.item-label{background:#fafafa;text-align:left;padding-left:16px;font-size:12px;font-weight:600;color:#4b5563}
+.day-header{background:#f3f4f6;font-weight:600}
+table input,table select{width:95%;padding:6px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:13px;text-align:center;transition:border-color 0.05s}
+table input:focus,table select:focus{outline:none;border-color:#3b82f6}
+table input:disabled{background:#e5e7eb;color:#6b7280}
+table input[type="number"]::-webkit-inner-spin-button,table input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+table input[type="number"]{-moz-appearance:textfield}
+input[type="checkbox"]{width:18px;height:18px;cursor:pointer}
+input[type="checkbox"].ng-check{accent-color:#ef4444}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;animation:fadeIn 0.08s;will-change:opacity}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-content{background:#fff;width:90%;max-width:500px;margin:80px auto;padding:28px;border-radius:12px;animation:slideIn 0.08s;will-change:transform,opacity}
+@keyframes slideIn{from{transform:translateY(-10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-content h2{margin-bottom:20px;color:#1f2937;font-size:20px;font-weight:700}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;margin-bottom:6px;font-weight:600;font-size:14px;color:#374151}
+.form-group input,.form-group select{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;transition:border-color 0.05s}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#3b82f6}
+.modal-buttons{display:flex;gap:10px;margin-top:20px}
+.modal-buttons button{flex:1;padding:12px;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
+.loading{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:24px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:2000;text-align:center}
+.loading.show{display:block}
+.spinner{border:3px solid #e5e7eb;border-top:3px solid #3b82f6;border-radius:50%;width:40px;height:40px;animation:spin 1s linear infinite;margin:0 auto 12px}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.empty-col{background:#fafafa}
+.col-label{width:180px}
+.col-data{width:calc((100% - 180px) / 3)}
+.toolbar{background:#fff;padding:12px 20px;display:flex;gap:12px;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}
+.toolbar button{padding:8px 16px;font-size:13px}
+
+input[type="checkbox"]{touch-action:manipulation}
+
+label{touch-action:manipulation;user-select:none}
+</style>
+</head>
+<body>
+<div class="loading" id="loading"><div class="spinner"></div><p>データを読み込み中...</p></div>
+<div class="toolbar">
+<button class="btn btn-secondary" onclick="exportData()">📥 JSONエクスポート（バックアップ）</button>
+<button class="btn btn-secondary" onclick="importData()">📤 データインポート</button>
+<button class="btn btn-primary" id="gdrive-btn" onclick="toggleGoogleDrive()" style="background:#4285f4">☁️ Google Drive連携</button>
+<span style="margin-left:auto;font-size:12px;align-self:center;display:flex;align-items:center;gap:12px">
+<span id="gdrive-status-text" style="display:none;color:#059669;font-weight:600">✓ 同期済み</span>
+<span id="gdrive-sync-progress" style="display:none;color:#f59e0b;font-weight:600">🔄 同期中...</span>
+<span id="backupStatus" style="color:#6b7280"></span>
+</span>
+</div>
+<div class="tabs" id="tabs"><button class="tab active" onclick="showOverview()">装着者一覧</button></div>
+<div id="overview" class="tab-content active"><div class="container"><h1>人工呼吸器装着者一覧</h1><div class="checker-section"><h2>本日のチェック者</h2><button onclick="openCheckerModal()" style="width:100%;padding:12px 16px;border:2px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:14px;transition:all 0.05s"><span id="checkerName">選択してください</span><span>▼</span></button></div><div id="shortagesSummary" style="display:none;background:#fef2f2;border:2px solid #ef4444;padding:16px;border-radius:8px;margin-bottom:20px"><h2 style="color:#991b1b;font-size:16px;font-weight:600;margin-bottom:12px">⚠️ 不足物品(全体)</h2><div id="shortagesContent"></div></div><button class="btn btn-primary" onclick="openAddModal()" style="width:100%;margin-bottom:20px;padding:16px;font-size:16px">+ 新規患者登録</button><div class="patient-grid" id="patientGrid"></div></div></div>
+<div id="addModal" class="modal"><div class="modal-content"><h2>新規患者登録</h2><div class="form-group"><label>呼吸管理タイプ</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><button type="button" class="btn btn-secondary" onclick="selectVentType('ippv')" id="ippvTypeBtn" style="transition:all 0.05s;background:#e5e7eb;color:#374151;padding:16px;font-size:15px">IPPV<br><span style="font-size:11px">侵襲的陽圧換気</span></button><button type="button" class="btn btn-secondary" onclick="selectVentType('nppv')" id="nppvTypeBtn" style="transition:all 0.05s;background:#e5e7eb;color:#374151;padding:16px;font-size:15px">NPPV<br><span style="font-size:11px">非侵襲的陽圧換気</span></button></div></div><div class="form-group"><label>患者ID</label><input id="newId" inputmode="numeric"></div><div class="form-group"><label>患者氏名</label><input id="newName"></div><div class="form-group"><label>病室</label><input id="newRoom" inputmode="numeric"></div><div class="form-group"><label>導入疾患</label><input id="newDisease"></div><div class="form-group"><label>導入日</label><input type="date" id="newDate"></div><div class="form-group"><label>呼吸器</label><select id="newVentilator"><option value="">選択してください</option></select></div><div class="modal-buttons"><button class="btn btn-primary" onclick="addPatient()">登録</button><button class="btn btn-secondary" onclick="closeAddModal()">キャンセル</button></div></div></div>
+<div id="weanModal" class="modal"><div class="modal-content" onclick="event.stopPropagation()"><h2>人工呼吸器離脱・削除</h2><div class="form-group"><label>離脱理由</label><select id="weanReason"><option value="">選択してください</option><option>抜管</option><option>死亡</option><option>転院</option><option>その他</option></select></div><div class="form-group"><label>離脱日</label><input type="date" id="weanDate"></div><div class="form-group"><label>備考</label><input id="weanNote" placeholder="任意"></div><div id="weanConfirm" style="display:none;background:#fef2f2;border:2px solid #ef4444;padding:16px;border-radius:8px;margin-bottom:16px"><p style="color:#991b1b;font-weight:600;margin-bottom:8px">この患者を完全に削除しますか?</p><p style="color:#7f1d1d;font-size:14px">この操作は取り消せません。</p></div><div class="modal-buttons"><button class="btn btn-danger" id="weanDeleteBtn" onclick="showWeanConfirm()">削除する</button><button class="btn btn-danger" id="weanConfirmBtn" style="display:none" onclick="executeWean()">はい、削除します</button><button class="btn btn-secondary" onclick="closeWeanModal()">キャンセル</button></div></div></div>
+<div id="sedationModal" class="modal" onclick="if(event.target===this) closeSedationModal()"><div class="modal-content" onclick="event.stopPropagation()"><h2>薬剤を追加</h2><div class="form-group"><label>薬剤タイプ</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><button class="btn btn-secondary" onclick="selectSedationType('sedative')" id="sedTypeBtn" style="transition:all 0.05s;background:#86efac;color:#166534">鎮静薬</button><button class="btn btn-secondary" onclick="selectSedationType('analgesic')" id="anaTypeBtn" style="transition:all 0.05s;background:#fbcfe8;color:#9f1239">鎮痛薬</button></div></div><div class="form-group" id="drugSelectGroup" style="display:none"><label id="drugLabel">薬剤を選択</label><div id="drugButtons" style="display:grid;gap:8px;margin-top:8px"></div></div><div class="modal-buttons"><button class="btn btn-secondary" onclick="closeSedationModal()">キャンセル</button></div></div></div>
+<div id="modeModal" class="modal" onclick="if(event.target===this) closeModeModal()"><div class="modal-content" onclick="event.stopPropagation()"><h2>モードを選択</h2><div class="form-group"><label>換気モード</label><div id="modeModalButtons" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div></div><div class="modal-buttons"><button class="btn btn-secondary" onclick="closeModeModal()">キャンセル</button></div></div></div>
+<div id="drugInputModal" class="modal" onclick="if(event.target===this) closeDrugInputModal()">
+<div class="modal-content" onclick="event.stopPropagation()">
+<h2 id="drugModalTitle">薬剤入力</h2>
+<label>薬剤名</label>
+<select id="drugNameSelect" style="width:100%;padding:12px;font-size:14px;border:1px solid #d1d5db;border-radius:6px;margin-bottom:16px"></select>
+<label>投与量</label>
+<input type="text" id="drugDoseInput" placeholder="例: 0.5μg/kg/hr" inputmode="decimal" style="width:100%;padding:12px;font-size:14px;border:1px solid #d1d5db;border-radius:6px;margin-bottom:16px">
+<div style="display:flex;gap:12px">
+<button class="btn btn-secondary" onclick="closeDrugInputModal()" style="flex:1">キャンセル</button>
+<button class="btn btn-primary" onclick="saveDrugInput()" style="flex:1">保存</button>
+</div>
+</div>
+</div>
+<div id="checkerModal" class="modal" onclick="if(event.target===this) closeCheckerModal()"><div class="modal-content" onclick="event.stopPropagation()"><h2>チェック者を選択</h2><div class="form-group"><label>担当者</label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px"><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('山本　桂')">山本　桂</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('下田　直人')">下田　直人</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('櫻井　剛')">櫻井　剛</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('伊久山　賢一')">伊久山　賢一</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('藤原　翔')">藤原　翔</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('池本　尚平')">池本　尚平</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('角田　壮真')">角田　壮真</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('榎嶋　啓介')">榎嶋　啓介</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('中島　愛美')">中島　愛美</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('松井　秀真')">松井　秀真</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('畑田　祥真')">畑田　祥真</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('南口　小春')">南口　小春</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('安原　萌仁香')">安原　萌仁香</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('今道　照一')">今道　照一</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('荻原　芽依')">荻原　芽依</button><button class="btn btn-secondary" style="padding:16px;font-size:15px;transition:all 0.05s" onclick="selectChecker('園田　洸太')">園田　洸太</button></div></div><div class="modal-buttons"><button class="btn btn-secondary" onclick="closeCheckerModal()">キャンセル</button></div></div></div>
+<div id="shortageModal" class="modal" onclick="if(event.target===this) closeShortageModal()"><div class="modal-content" onclick="event.stopPropagation()"><h2>不足物品を選択</h2><div class="form-group"><label>物品リスト</label><div style="display:grid;gap:12px;margin-top:12px" id="shortageItems"></div></div><div class="modal-buttons"><button class="btn btn-primary" onclick="saveShortages()">確定</button><button class="btn btn-secondary" onclick="closeShortageModal()">キャンセル</button></div></div></div>
+<script>
+var st={patients:[],checker:'',weanIdx:null,sedationPatientIdx:null,modePatientIdx:null,modeRecordIdx:null,shortagePatientIdx:null,shortageRecordIdx:null,tempShortages:{},selectedVentType:''};
+const SUPPLY_ITEMS=['人工鼻','フレックスチューブ','トラックケア挿管用','トラックケア気切用','使用中点検用紙(IPPV用)'];
+const VENTILATORS=[{id:'IAV01',name:'Savina',type:'savina',ventType:'ippv'},{id:'IAV02',name:'Savina',type:'savina',ventType:'ippv'},{id:'IAV04',name:'Savina300',type:'savina',ventType:'ippv'},{id:'IAV05',name:'Savina300',type:'savina',ventType:'ippv'},{id:'IAV06',name:'Savina300 select',type:'savina300select',ventType:'ippv'},{id:'IAV07',name:'Savina300 select',type:'savina300select',ventType:'ippv'},{id:'IAV08',name:'Savina300 select',type:'savina300select',ventType:'ippv'},{id:'IAV09',name:'Evita2dura',type:'evita2',ventType:'ippv'},{id:'IAV10',name:'Evita XL',type:'xl',ventType:'ippv'},{id:'IAV11',name:'Evita XL',type:'xl',ventType:'ippv'},{id:'IAV12',name:'Evita V300',type:'v300',ventType:'ippv'},{id:'IAV13',name:'Infinity V500',type:'v300',ventType:'ippv'},{id:'IAV14',name:'Infinity V500',type:'v300',ventType:'ippv'},{id:'IAV51',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV52',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV53',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV54',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV55',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV56',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV57',name:'V60',type:'v60',ventType:'nppv'},{id:'IAV58',name:'MaxVenturi',type:'maxventury',ventType:'nppv'},{id:'IAV59',name:'Airvo2',type:'airvo2',ventType:'nppv'},{id:'IAV60',name:'Airvo2',type:'airvo2',ventType:'nppv'},{id:'IAVR',name:'V60',type:'v60',ventType:'nppv'},{id:'IAVR',name:'Airvo2',type:'airvo2',ventType:'nppv'},{id:'IAVR',name:'MaxVenturi',type:'maxventury',ventType:'nppv'}];
+const MODES_BY_TYPE={savina:['SIMV','BIPAP','CPAP','IPPV'],savina300select:['SIMV','BIPAP','CPAP','IPPV','PC-AC'],evita2:['SIMV','BIPAP','CPAP','IPPV'],xl:['VC-SIMV','PC-BIPAP','CPAP/PS'],v300:['VC-SIMV','PC-SIMV','PC-BIPAP','SPN-CPAP/PS','PC-APRV','VC-AC','PC-AC'],t60:['SIMV','BIPAP','CPAP','IPPV'],v60:['S/T','CPAP','AVAPS'],airvo2:['HFNC'],maxventury:['HFNC']};
+const NPPV_SUPPLY_ITEMS=['精製水','使用中点検用紙(NPPV用)'];
+const HFNC_SUPPLY_ITEMS=['精製水','使用中点検用紙(HFNC用)'];
+function getWard(room){if(!room)return '';const num=parseInt(room);if(isNaN(num))return '';if(num%10===4||num%10===9)return '';if(num>=351&&num<=360)return 'ICU';if(num>=301&&num<=315)return 'HCU';if(num>=581&&num<=587)return 'SCU';if(num>=501&&num<=528)return '東5';if(num>=551&&num<=571)return '西5';if(num>=601&&num<=628)return '東6';if(num>=651&&num<=678)return '西6';if(num>=701&&num<=727)return '東7';if(num>=751&&num<=778)return '西7';return ''}
+function getWardPriority(w){const o=['ICU','HCU','SCU','東5','西5','東6','西6','東7','西7'];const i=o.indexOf(w);return i===-1?999:i}
+function getDayNumber(s,r){if(!s||!r)return '';const st=new Date(s);const re=new Date(r);const d=Math.floor((re-st)/(1000*60*60*24));return d+1}
+function getJSTDate(){return new Date(new Date().getTime()+9*60*60*1000).toISOString().split('T')[0]}
+function getJSTTime(){return new Date(new Date().getTime()+9*60*60*1000).toISOString().split('T')[1].slice(0,5)}
+function debounce(func,wait){let timeout;return function executedFunction(...args){const later=()=>{clearTimeout(timeout);func(...args)};clearTimeout(timeout);timeout=setTimeout(later,wait)}}
+var scheduleSave=debounce(function(){try{localStorage.setItem('v:p',JSON.stringify(st.patients));localStorage.setItem('v:c',st.checker);checkAndBackup()}catch(e){console.error('保存エラー:',e)}},500);
+function saveNow(){try{localStorage.setItem('v:p',JSON.stringify(st.patients));localStorage.setItem('v:c',st.checker);checkAndBackup()}catch(e){console.error('保存エラー:',e)}}
+function checkAndBackup(){try{const today=getJSTDate();const lastBackup=localStorage.getItem('v:lastBackup');if(lastBackup!==today){const backupKey='v:backup:'+today;localStorage.setItem(backupKey,JSON.stringify({patients:st.patients,checker:st.checker,date:today}));localStorage.setItem('v:lastBackup',today);console.log('バックアップ作成:',today);cleanOldBackups();updateBackupStatus()}}catch(e){console.error('バックアップエラー:',e)}}
+function cleanOldBackups(){try{const backupKeys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('v:backup:')){backupKeys.push(key)}}backupKeys.sort().reverse();if(backupKeys.length>30){for(let i=30;i<backupKeys.length;i++){localStorage.removeItem(backupKeys[i]);console.log('古いバックアップ削除:',backupKeys[i])}}}catch(e){console.error('バックアップクリーンアップエラー:',e)}}
+function updateBackupStatus(){const lastBackup=localStorage.getItem('v:lastBackup');const status=document.getElementById('backupStatus');if(status&&lastBackup){status.textContent='最終バックアップ: '+lastBackup}}
+function exportData(){try{const activePatients=st.patients;if(activePatients.length===0){alert('現在装着中の患者がいません');return}const data={patients:activePatients,checker:st.checker,exportDate:getJSTDate(),exportTime:getJSTTime(),note:'現在装着中の患者データ（バックアップ用）'};const json=JSON.stringify(data,null,2);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ventilator-backup-'+getJSTDate()+'.json';a.click();URL.revokeObjectURL(url);alert('現在装着中の患者データ('+activePatients.length+'名)をバックアップしました')}catch(e){alert('エクスポートエラー:'+e.message)}}
+function generateExcelHTML(weanedPatients){let html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>人工呼吸器管理記録</title><style>body{font-family:sans-serif;margin:20px}table{border-collapse:collapse;width:100%;margin-bottom:40px;page-break-after:always}.patient-title{background:#1f40af;color:white;padding:12px;font-size:16px;font-weight:bold;text-align:center;margin-top:20px}.patient-info{background:#f9fafb;padding:10px;margin-bottom:10px}.info-row{display:flex;gap:20px;margin:5px 0}.info-label{font-weight:bold;min-width:100px}.wean-info{background:#fef2f2;color:#dc2626;padding:10px;margin-bottom:10px;font-weight:bold;text-align:center}th,td{border:1px solid #e5e7eb;padding:8px;text-align:center}th{background:#1f40af;color:white;font-weight:bold;font-size:11px}.category-header{background:#eff6ff;color:#1e40af;font-weight:bold;text-align:left;padding:8px}.item-label{background:#fafafa;font-weight:bold;text-align:left;padding:8px;color:#4b5563}.empty-col{background:#f9fafb}.sedation{background:#dcfce7}.analgesic{background:#fce7f3}.discontinued{background:#e5e7eb;color:#6b7280;font-weight:bold}@media print{body{margin:0}table{page-break-inside:avoid}}</style></head><body>';html+='<h1 style="text-align:center;color:#1f40af">人工呼吸器管理記録（離脱患者）</h1>';html+='<p style="text-align:center;color:#6b7280">エクスポート日時: '+getJSTDate()+' '+getJSTTime()+'</p>';weanedPatients.forEach(item=>{const p=item.patient;const weanInfo=item.weanInfo;html+='<div class="patient-title">'+p.name+'（ID: '+p.id+'）</div>';if(weanInfo){html+='<div class="wean-info">離脱日: '+weanInfo.date+' | 理由: '+weanInfo.reason+(weanInfo.note?' | '+weanInfo.note:'')+'</div>'}html+='<div class="patient-info">';html+='<div class="info-row"><span class="info-label">患者ID:</span><span>'+p.id+'</span></div>';html+='<div class="info-row"><span class="info-label">病室:</span><span>'+p.room+'</span></div>';html+='<div class="info-row"><span class="info-label">導入疾患:</span><span>'+p.disease+'</span></div>';html+='<div class="info-row"><span class="info-label">導入日:</span><span>'+p.startDate+'</span></div>';html+='<div class="info-row"><span class="info-label">呼吸器:</span><span>'+p.ventilatorId+'</span></div>';html+='<div class="info-row"><span class="info-label">管理タイプ:</span><span>'+(p.ventType==='ippv'?'IPPV':'NPPV/HFNC')+'</span></div>';html+='</div>';const records=p.records||[];if(records.length===0){html+='<p>記録なし</p>';return}const numRecords=records.length;const emptyCols=Math.max(0,3-numRecords);html+='<table>';html+='<tr><th>項目</th>';for(let e=0;e<emptyCols;e++){html+='<th class="empty-col"></th>'}records.forEach((r,i)=>{const dayNum=r.date&&p.startDate?Math.floor((new Date(r.date)-new Date(p.startDate))/(1000*60*60*24))+1:i+1;html+='<th>Day '+dayNum+'<br>'+r.date+'</th>'});html+='</tr>';html+='<tr><td colspan="'+(numRecords+emptyCols+1)+'" class="category-header">設定値</td></tr>';[['日付','date'],['時間','time'],['モード','mode'],['TV/Pi (mL/mbar)','tv'],['RR (回/分)','rr'],['FiO2 (%)','fio2'],['Ti (秒)','ti'],['PS (cmH2O)','ps'],['PEEP (cmH2O)','peep']].forEach(([label,key])=>{html+='<tr><td class="item-label">'+label+'</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{html+='<td>'+(r[key]||'-')+'</td>'});html+='</tr>'});html+='<tr><td colspan="'+(numRecords+emptyCols+1)+'" class="category-header">測定値</td></tr>';[['PIP (cmH2O)','pip'],['Vte (mL)','vte'],['RR実測 (回/分)','rrM'],['SpO2 (%)','spo2']].forEach(([label,key])=>{html+='<tr><td class="item-label">'+label+'</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{html+='<td>'+(r[key]||'-')+'</td>'});html+='</tr>'});html+='<tr><td colspan="'+(numRecords+emptyCols+1)+'" class="category-header">鎮静・鎮痛</td></tr>';let maxSed=0,maxAna=0;records.forEach(r=>{maxSed=Math.max(maxSed,(r.sedations||[]).length);maxAna=Math.max(maxAna,(r.analgesics||[]).length)});for(let si=0;si<maxSed;si++){html+='<tr><td class="item-label sedation">鎮静薬'+(si+1)+'</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{const sed=(r.sedations||[])[si];if(sed&&sed.discontinued){html+='<td class="discontinued">中止</td>'}else if(sed){html+='<td class="sedation">'+(sed.drug||'-')+'</td>'}else{html+='<td class="sedation">-</td>'}});html+='</tr>';html+='<tr><td class="item-label sedation">鎮静薬'+(si+1)+'投与量</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{const sed=(r.sedations||[])[si];if(sed&&sed.discontinued){html+='<td class="discontinued">-</td>'}else if(sed){html+='<td class="sedation">'+(sed.dose||'-')+'</td>'}else{html+='<td class="sedation">-</td>'}});html+='</tr>'}for(let ai=0;ai<maxAna;ai++){html+='<tr><td class="item-label analgesic">鎮痛薬'+(ai+1)+'</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{const ana=(r.analgesics||[])[ai];if(ana&&ana.discontinued){html+='<td class="discontinued">中止</td>'}else if(ana){html+='<td class="analgesic">'+(ana.drug||'-')+'</td>'}else{html+='<td class="analgesic">-</td>'}});html+='</tr>';html+='<tr><td class="item-label analgesic">鎮痛薬'+(ai+1)+'投与量</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{const ana=(r.analgesics||[])[ai];if(ana&&ana.discontinued){html+='<td class="discontinued">-</td>'}else if(ana){html+='<td class="analgesic">'+(ana.dose||'-')+'</td>'}else{html+='<td class="analgesic">-</td>'}});html+='</tr>'}html+='<tr><td colspan="'+(numRecords+emptyCols+1)+'" class="category-header">確認事項</td></tr>';[['カフ圧','cuff'],['物品','supplyOK'],['確認者','checker']].forEach(([label,key])=>{html+='<tr><td class="item-label">'+label+'</td>';for(let e=0;e<emptyCols;e++){html+='<td class="empty-col"></td>'}records.forEach(r=>{let val='-';if(key==='cuff'){val=r.cuff?'OK':''}else if(key==='supplyOK'){val=r.supplyOK?'OK':r.supplyNG?'NG':''}else{val=r[key]||''}html+='<td>'+val+'</td>'});html+='</tr>'});html+='</table>'});html+='</body></html>';return html}
+
+function importData(){const input=document.createElement('input');input.type='file';input.accept='application/json';input.onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=event=>{try{const data=JSON.parse(event.target.result);if(data.exportType==='patient_deletion'){if(confirm('削除された患者データです。復元しますか?\n患者名: '+(data.patient.name||'不明')+'\n削除日: '+(data.weanInfo.deletedAt||'不明'))){st.patients.push(data.patient);saveNow();location.reload();alert('患者データを復元しました')}}else if(data.patients){st.patients=data.patients;st.checker=data.checker||'';saveNow();location.reload();alert('データをインポートしました')}else{alert('無効なデータ形式です')}}catch(err){alert('インポートエラー:'+err.message)}};reader.readAsText(file)};input.click()}
+function showLoading(){document.getElementById('loading').classList.add('show')}
+function hideLoading(){document.getElementById('loading').classList.remove('show')}
+
+// 患者ID 8桁固定
+function formatPatientId(id) {
+  const numStr = String(id).replace(/\D/g, '');
+  return numStr.padStart(8, '0').substring(0, 8);
+}
+
+
+// 薬剤入力モーダル
+let currentDrugEdit={patient:-1,record:-1,type:'',index:-1};
+
+// 数値検証・変換関数
+function validateAndFormatNumber(value, min, max, decimals) {
+  if (!value || value === '') return '';
+  let num = parseFloat(value);
+  if (isNaN(num)) return '';
+  if (num < min || num > max) return '';
+  return decimals !== undefined ? num.toFixed(decimals) : num.toString();
+}
+
+function formatFiO2(value) {
+  if (!value || value === '') return '';
+  let num = parseFloat(value);
+  if (isNaN(num)) return '';
+  // 21～100 なら 0.21～1.0 に変換
+  if (num >= 21 && num <= 100) {
+    num = num / 100;
+  }
+  // 0.21～1.0 の範囲チェック
+  if (num < 0.21 || num > 1.0) return '';
+  return num.toFixed(2);
+}
+
+function formatDecimal1(value) {
+  if (!value || value === '') return '';
+  let num = parseFloat(value);
+  if (isNaN(num)) return '';
+  return num.toFixed(1);
+}
+
+
+// Enterキーで次の入力欄に移動
+function handleEnterKey(event, nextId) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const nextElement = document.getElementById(nextId) || document.querySelector('[id^="'+nextId+'"]');
+    if (nextElement) {
+      nextElement.focus();
+    }
+  }
+}
+
+
+// 病室番号の検証
+function validateRoom(room) {
+  if (!room || room === '') return '';
+  const num = parseInt(room);
+  if (isNaN(num)) return '';
+  
+  // 末尾が4または9は除外
+  if (num % 10 === 4 || num % 10 === 9) return '';
+  
+  // 許可される病室範囲
+  const validRanges = [
+    [351, 360], // ICU
+    [301, 315], // HCU
+    [581, 587], // SCU
+    [501, 528], // 東5
+    [551, 571], // 西5
+    [601, 628], // 東6
+    [651, 678], // 西6
+    [701, 727], // 東7
+    [751, 778]  // 西7
+  ];
+  
+  // いずれかの範囲に含まれるかチェック
+  for (let range of validRanges) {
+    if (num >= range[0] && num <= range[1]) {
+      return num.toString();
+    }
+  }
+  
+  return ''; // 範囲外は空文字
+}
+
+function openDrugInputModal(patientIdx,recordIdx,drugType,drugIdx){
+currentDrugEdit={patient:patientIdx,record:recordIdx,type:drugType,index:drugIdx};
+const p=st.patients[patientIdx];
+const record=p.records[recordIdx];
+const drug=drugType==='sedation'?record.sedations[drugIdx]:record.analgesics[drugIdx];
+document.getElementById('drugModalTitle').textContent=drugType==='sedation'?'鎮静薬入力':'鎮痛薬入力';
+const select=document.getElementById('drugNameSelect');
+select.innerHTML='<option value="">選択してください</option>';
+if(drugType==='sedation'){
+['デクスメデトミジン','ミダゾラム','プロポフォール'].forEach(d=>{
+const opt=document.createElement('option');
+opt.value=d;
+opt.textContent=d;
+if(drug.drug===d)opt.selected=true;
+select.appendChild(opt);
+});
+}else{
+['フェンタニル','レミフェンタニル','モルヒネ'].forEach(d=>{
+const opt=document.createElement('option');
+opt.value=d;
+opt.textContent=d;
+if(drug.drug===d)opt.selected=true;
+select.appendChild(opt);
+});
+}
+document.getElementById('drugDoseInput').value=drug.dose||'';
+document.getElementById('drugInputModal').classList.add('active');
+}
+function closeDrugInputModal(){
+document.getElementById('drugInputModal').classList.remove('active');
+currentDrugEdit={patient:-1,record:-1,type:'',index:-1};
+}
+function saveDrugInput(){
+if(currentDrugEdit.patient===-1)return;
+const drugName=document.getElementById('drugNameSelect').value;
+const dose=document.getElementById('drugDoseInput').value.trim();
+const p=st.patients[currentDrugEdit.patient];
+const record=p.records[currentDrugEdit.record];
+if(currentDrugEdit.type==='sedation'){
+record.sedations[currentDrugEdit.index].drug=drugName;
+record.sedations[currentDrugEdit.index].dose=dose;
+}else{
+record.analgesics[currentDrugEdit.index].drug=drugName;
+record.analgesics[currentDrugEdit.index].dose=dose;
+}
+saveNow();
+updateTb(currentDrugEdit.patient,p);
+closeDrugInputModal();
+}
+
+function init(){showLoading();try{try{const p=localStorage.getItem('v:p');if(p)st.patients=JSON.parse(p)}catch(e){console.error('データ読み込みエラー:',e)}try{const c=localStorage.getItem('v:c');if(c)st.checker=c}catch(e){console.error('チェック者読み込みエラー:',e)}renderGrid();updateChecker();st.patients.forEach((p,i)=>{let tab=document.getElementById('tab-'+i);if(!tab){tab=document.createElement('button');tab.className='tab';tab.id='tab-'+i;tab.textContent=p.name||'患者'+(i+1);tab.onclick=()=>showPatient(i);document.getElementById('tabs').appendChild(tab)}});checkAndBackup();updateBackupStatus()}catch(e){alert('初期化エラー:'+e.message)}hideLoading()}
+function updateChecker(){document.getElementById('checkerName').textContent=st.checker||'選択してください'}
+function openCheckerModal(){requestAnimationFrame(()=>{document.getElementById('checkerModal').style.display='block'})}
+function closeCheckerModal(){document.getElementById('checkerModal').style.display='none'}
+function selectChecker(n){st.checker=n;updateChecker();closeCheckerModal();saveNow()}
+function renderGrid(){const g=document.getElementById('patientGrid');g.innerHTML='';const totals=getTotalShortages();const hasShortages=Object.keys(totals).length>0;const summaryDiv=document.getElementById('shortagesSummary');if(hasShortages){summaryDiv.style.display='block';let html='<div style="display:grid;gap:8px">';Object.entries(totals).forEach(([item,count])=>{html+='<div style="display:flex;justify-content:space-between;padding:8px 12px;background:#fff;border-radius:4px"><span style="font-weight:600;color:#7f1d1d">'+item+'</span><span style="font-weight:700;color:#991b1b">'+count+'個</span></div>'});html+='</div>';document.getElementById('shortagesContent').innerHTML=html}else{summaryDiv.style.display='none'}const sorted=[...st.patients].map((p,i)=>({p,i,ward:getWard(p.room),priority:getWardPriority(getWard(p.room)),roomNum:parseInt(p.room)||0})).sort((a,b)=>{if(a.priority!==b.priority)return a.priority-b.priority;return a.roomNum-b.roomNum});let currentWard='';sorted.forEach(({p,i,ward})=>{const displayWard=ward||'未選択';if(displayWard!==currentWard){currentWard=displayWard;const wh=document.createElement('h3');wh.style.cssText='margin:16px 0 8px 0;padding:4px 12px;background:'+(ward?'#1e40af':'#6b7280')+';color:white;border-radius:6px;font-size:14px;font-weight:700;grid-column:1 / -1';wh.textContent='■ '+displayWard;g.appendChild(wh)}const c=document.createElement('div');const isNPPV=p.ventType==='nppv';const borderColor=isNPPV?'#10b981':'#3b82f6';const bgColor=isNPPV?'#f0fdf4':'#eff6ff';c.className='patient-card';c.style.cssText='padding:10px;max-width:280px;border:2px solid '+borderColor+';background:'+bgColor;c.onclick=()=>showPatient(i);c.innerHTML='<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px"><span style="font-size:16px;font-weight:700;color:#1e40af">'+(ward||'未選択')+'</span><span style="font-size:14px;color:#374151">'+(p.room||'-')+'</span><span style="font-size:15px;font-weight:600;color:#1f2937;margin-left:4px">'+(p.name||'未設定')+'</span></div><div style="font-size:13px;color:#6b7280">ID: '+(p.id||'-')+'　導入日: '+(p.startDate||'-')+'</div>';g.appendChild(c)})}
+function openAddModal(){st.selectedVentType='';document.getElementById('newVentilator').innerHTML='<option value="">選択してください</option>';document.getElementById('ippvTypeBtn').style.background='#e5e7eb';document.getElementById('ippvTypeBtn').style.color='#374151';document.getElementById('nppvTypeBtn').style.background='#e5e7eb';document.getElementById('nppvTypeBtn').style.color='#374151';requestAnimationFrame(()=>{document.getElementById('addModal').style.display='block'})}
+function selectVentType(vt){st.selectedVentType=vt;const ippvBtn=document.getElementById('ippvTypeBtn');const nppvBtn=document.getElementById('nppvTypeBtn');if(vt==='ippv'){ippvBtn.style.background='#3b82f6';ippvBtn.style.color='#fff';nppvBtn.style.background='#e5e7eb';nppvBtn.style.color='#374151'}else{nppvBtn.style.background='#10b981';nppvBtn.style.color='#fff';ippvBtn.style.background='#e5e7eb';ippvBtn.style.color='#374151'}const select=document.getElementById('newVentilator');select.innerHTML='<option value="">選択してください</option>';VENTILATORS.filter(v=>v.ventType===vt).forEach(v=>{const opt=document.createElement('option');opt.value=v.id;opt.textContent=v.id+' : '+v.name;select.appendChild(opt)})}
+function closeAddModal(){document.getElementById('addModal').style.display='none';requestAnimationFrame(()=>{document.getElementById('newId').value='';document.getElementById('newName').value='';document.getElementById('newRoom').value='';document.getElementById('newDisease').value='';document.getElementById('newDate').value='';document.getElementById('newVentilator').value=''})}
+function addPatient(){const ventType=st.selectedVentType;if(!ventType){alert('呼吸管理タイプを選択してください');return}const ventilatorId=document.getElementById('newVentilator').value;const ventilator=VENTILATORS.find(v=>v.id===ventilatorId);const initialMode=(ventilator&&(ventilator.type==='airvo2'||ventilator.type==='maxventury'))?'HFNC':'';const newPatient={id:formatPatientId(document.getElementById('newId').value),name:document.getElementById('newName').value,room:document.getElementById('newRoom').value,disease:document.getElementById('newDisease').value,startDate:document.getElementById('newDate').value,ventilatorId:ventilatorId,ventType:ventType,records:[{date:'',time:'',mode:initialMode,tv:'',rr:'',fio2:'',ti:'',ps:'',peep:'',pip:'',vte:'',rrM:'',spo2:'',sedations:[],analgesics:[],cuff:false,supplyOK:false,supplyNG:false,shortages:{},checker:'',waterOK:false}]};st.patients.push(newPatient);closeAddModal();renderGrid();const sorted=[...st.patients].map((p,idx)=>({p,idx,ward:getWard(p.room),priority:getWardPriority(getWard(p.room)),roomNum:parseInt(p.room)||0})).sort((a,b)=>{if(a.priority!==b.priority)return a.priority-b.priority;return a.roomNum-b.roomNum});const actualIdx=sorted.findIndex(s=>s.p===newPatient);if(actualIdx!==-1){const originalIdx=sorted[actualIdx].idx;requestAnimationFrame(()=>{showPatient(originalIdx);saveNow()})}}
+function openWeanModal(i){st.weanIdx=i;const p=st.patients[i];const isIPPV=!p.ventType||p.ventType==='ippv';document.getElementById('weanDate').value=getJSTDate();const reasonSelect=document.getElementById('weanReason');reasonSelect.innerHTML='<option value="">選択してください</option><option>抜管</option><option>死亡</option><option>転院</option>';if(isIPPV){const opt=document.createElement('option');opt.textContent='NPPV/HFNCに移行';reasonSelect.appendChild(opt)}else{const opt=document.createElement('option');opt.textContent='IPPVに移行';reasonSelect.appendChild(opt)}const optOther=document.createElement('option');optOther.textContent='その他';reasonSelect.appendChild(optOther);requestAnimationFrame(()=>{const m=document.getElementById('weanModal');m.style.display='block';document.getElementById('weanConfirm').style.display='none';document.getElementById('weanDeleteBtn').style.display='inline-block';document.getElementById('weanConfirmBtn').style.display='none'})}
+function closeWeanModal(){document.getElementById('weanModal').style.display='none';document.getElementById('weanReason').value='';document.getElementById('weanDate').value='';document.getElementById('weanNote').value='';st.weanIdx=null}
+function showWeanConfirm(){const reason=document.getElementById('weanReason').value;const date=document.getElementById('weanDate').value;if(!reason){alert('離脱理由を選択してください');return}if(!date){alert('離脱日を入力してください');return}document.getElementById('weanConfirm').style.display='block';document.getElementById('weanDeleteBtn').style.display='none';document.getElementById('weanConfirmBtn').style.display='inline-block'}
+function executeWean(){const deletedPatient=st.patients[st.weanIdx];const reason=document.getElementById('weanReason').value;const date=document.getElementById('weanDate').value;const note=document.getElementById('weanNote').value;const weanData={patient:deletedPatient,weanInfo:{reason:reason,date:date,note:note,deletedAt:getJSTDate()+' '+getJSTTime()}};const html=generateExcelHTML([weanData]);const htmlBlob=new Blob([html],{type:'text/html;charset=utf-8'});const htmlUrl=URL.createObjectURL(htmlBlob);const htmlLink=document.createElement('a');htmlLink.href=htmlUrl;const patientName=(deletedPatient.name||'患者'+st.weanIdx).replace(/\s/g,'_');htmlLink.download=patientName+'_'+getJSTDate()+'.html';htmlLink.click();URL.revokeObjectURL(htmlUrl);st.patients.splice(st.weanIdx,1);saveNow();closeWeanModal();Array.from(document.getElementById('tabs').querySelectorAll('button')).forEach((t,i)=>{if(i>0)t.remove()});Array.from(document.querySelectorAll('.tab-content')).forEach(c=>{if(c.id!=='overview')c.remove()});renderGrid();showOverview();setTimeout(()=>{alert('患者記録をエクスポートしました\n\nHTMLファイルをExcelで開けます')},100)}
+
+function copyPrev(i){const p=st.patients[i],l=p.records.length-1;if(l<0)return;const s=p.records[l];const newDate=getJSTDate();const newTime=getJSTTime();const isFirstRecord=p.records.length===1&&!p.records[0].date&&!p.records[0].mode;const ventilator=VENTILATORS.find(v=>v.id===p.ventilatorId);const isHFNCOnly=ventilator&&(ventilator.type==='airvo2'||ventilator.type==='maxventury');const activeSedations=(s.sedations||[]).filter(sed=>!sed.discontinued);const activeAnalgesics=(s.analgesics||[]).filter(ana=>!ana.discontinued);if(isFirstRecord){p.records[0]={date:newDate,time:newTime,mode:isHFNCOnly?'HFNC':'',tv:'',rr:'',fio2:'',ti:'',ps:'',peep:'',pip:'',vte:'',rrM:'',spo2:'',sedations:JSON.parse(JSON.stringify(activeSedations)),analgesics:JSON.parse(JSON.stringify(activeAnalgesics)),cuff:false,supplyOK:false,supplyNG:false,shortages:{},checker:st.checker}}else{p.records.push({date:newDate,time:newTime,mode:isHFNCOnly?'HFNC':(s.mode||''),tv:s.tv||'',rr:s.rr||'',fio2:s.fio2||'',ti:s.ti||'',ps:s.ps||'',peep:s.peep||'',pip:'',vte:'',rrM:'',spo2:'',sedations:JSON.parse(JSON.stringify(activeSedations)),analgesics:JSON.parse(JSON.stringify(activeAnalgesics)),cuff:false,supplyOK:false,supplyNG:false,shortages:{},checker:st.checker})}const scrollY=window.scrollY;const cnt=document.getElementById('patient-'+i);if(cnt)cnt.remove();requestAnimationFrame(()=>{showPatient(i);requestAnimationFrame(()=>window.scrollTo(0,scrollY));saveNow()})}
+function showOverview(){document.querySelectorAll('.tab,.tab-content').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab')[0].classList.add('active');document.getElementById('overview').classList.add('active')}
+function showPatient(i){const p=st.patients[i];p.records.forEach(r=>{if(!r.sedations)r.sedations=[];if(!r.analgesics)r.analgesics=[]});let tab=document.getElementById('tab-'+i);if(!tab){tab=document.createElement('button');tab.className='tab';tab.id='tab-'+i;tab.textContent=p.name||'患者'+(i+1);tab.onclick=()=>showPatient(i);document.getElementById('tabs').appendChild(tab)}let cnt=document.getElementById('patient-'+i);if(!cnt){cnt=document.createElement('div');cnt.id='patient-'+i;cnt.className='tab-content';document.body.appendChild(cnt)}requestAnimationFrame(()=>{renderFull(i,p,cnt);document.querySelectorAll('.tab,.tab-content').forEach(x=>x.classList.remove('active'));tab.classList.add('active');cnt.classList.add('active')})}
+function renderFull(i,p,cnt){if(!p.ventType)p.ventType='ippv';if(p.ventType==='nppv'){renderNPPVFull(i,p,cnt);return}const dc=Math.min(p.records.length,3),dr=p.records.slice(-dc),ec=3-dc;const ward=getWard(p.room);const isNew=p.records.length===1&&!p.records[0].date&&!p.records[0].mode;let ventOpts='<option value="">選択してください</option>';VENTILATORS.filter(v=>v.ventType==='ippv').forEach(v=>{const sel=p.ventilatorId===v.id?' selected':'';ventOpts+='<option value="'+v.id+'"'+sel+'>'+v.id+' : '+v.name+'</option>'});let h='<div class="container"><h1>IPPV 人工呼吸器チェック表</h1><div class="header-section" style="display:flex;flex-direction:column;padding:4px;position:sticky;top:50px;background:#f9fafb;z-index:90"><div style="display:flex;gap:16px;align-items:center;padding-bottom:2px;border-bottom:1px solid #e5e7eb"><div style="font-size:20px;font-weight:700;color:#1e40af;min-width:80px">'+(ward||'未設定')+'</div><div style="display:flex;align-items:center;gap:8px"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">病室:</label><input value="'+(p.room||'')+'" onchange="updHeader('+i+',\'room\',this.value)" inputmode="numeric" style="width:80px;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><button class="btn btn-success" onclick="openWeanModal('+i+')" style="transition:all 0.05s;flex-shrink:0;margin-left:auto">離脱・削除</button></div><div style="display:flex;gap:16px;padding:2px 0;border-bottom:1px solid #e5e7eb"><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">ID:</label><input value="'+(p.id||'')+'" onchange="updHeader('+i+',\'id\',this.value)" inputmode="numeric" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">氏名:</label><input value="'+(p.name||'')+'" onchange="updHeader('+i+',\'name\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div></div><div style="display:flex;gap:16px;padding-top:2px"><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">導入日:</label><input type="date" value="'+(p.startDate||'')+'" onchange="updHeader('+i+',\'startDate\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">導入疾患:</label><input value="'+(p.disease||'')+'" onchange="updHeader('+i+',\'disease\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">呼吸器:</label><select onchange="updHeader('+i+',\'ventilatorId\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px">'+ventOpts+'</select></div></div></div>';if(!isNew){h+='<div style="display:flex;gap:20px;">';}else{h+='<div style="margin-top:20px;text-align:center"><button class="btn btn-primary" onclick="copyPrev('+i+')" style="padding:10px 24px">新規記録を開始</button></div><div style="display:none">';}if(p.records.length>3){h+='<div style="width:225px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;"><div class="chart-container" style="padding:12px;height:160px;"><h3 style="font-size:13px;margin-bottom:8px;">PIP</h3><canvas id="cp-'+i+'" width="200" height="120"></canvas></div><div class="chart-container" style="padding:12px;height:160px;"><h3 style="font-size:13px;margin-bottom:8px;">Vte</h3><canvas id="cv-'+i+'" width="200" height="120"></canvas></div><div class="chart-container" style="padding:12px;height:160px;"><h3 style="font-size:13px;margin-bottom:8px;">RR</h3><canvas id="cr-'+i+'" width="200" height="120"></canvas></div><div class="chart-container" style="padding:12px;height:160px;"><h3 style="font-size:13px;margin-bottom:8px;">SpO2</h3><canvas id="cs-'+i+'" width="200" height="120"></canvas></div></div>'}h+='<div style="flex:1;"><table><colgroup><col class="col-label"><col class="col-data"><col class="col-data"><col class="col-data"></colgroup><thead><tr><th>項目</th><th colspan="3">記録</th></tr><tr class="day-header" id="hdr-'+i+'"><th>回診日</th>';for(let e=0;e<ec;e++)h+='<th class="empty-col"></th>';dr.forEach((r,j)=>{const ri=p.records.length-dc+j,l=j===dr.length-1;const dayNum=r.date?getDayNumber(p.startDate,r.date):(ri+1);h+=l?'<th><div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div>Day '+dayNum+'<br><span>'+(r.date||'未入力')+'</span></div><button class="btn btn-primary" onclick="copyPrev('+i+')" style="padding:6px 12px;font-size:12px;transition:all 0.05s">コピー/新規</button></div></th>':'<th><div>Day '+dayNum+'<br><span>'+(r.date||'未入力')+'</span></div></th>'});h+='</tr></thead><tbody id="tb-'+i+'"></tbody></table></div></div></div>';cnt.innerHTML=h;updateTb(i,p);if(p.records.length>3)requestAnimationFrame(()=>renderSimpleCharts(i,p))}
+function renderNPPVFull(i,p,cnt){const dc=Math.min(p.records.length,3),dr=p.records.slice(-dc),ec=3-dc;const ward=getWard(p.room);const isNew=p.records.length===1&&!p.records[0].date&&!p.records[0].mode;let ventOpts='<option value="">選択してください</option>';VENTILATORS.filter(v=>v.ventType==='nppv').forEach(v=>{const sel=p.ventilatorId===v.id?' selected':'';ventOpts+='<option value="'+v.id+'"'+sel+'>'+v.id+' : '+v.name+'</option>'});let h='<div class="container"><h1>NPPV 人工呼吸器チェック表</h1><div class="header-section" style="display:flex;flex-direction:column;padding:4px;position:sticky;top:50px;background:#f9fafb;z-index:90"><div style="display:flex;gap:16px;align-items:center;padding-bottom:2px;border-bottom:1px solid #e5e7eb"><div style="font-size:20px;font-weight:700;color:#10b981;min-width:80px">'+(ward||'未設定')+'</div><div style="display:flex;align-items:center;gap:8px"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">病室:</label><input value="'+(p.room||'')+'" onchange="updHeader('+i+',\'room\',this.value)" inputmode="numeric" style="width:80px;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><button class="btn btn-success" onclick="openWeanModal('+i+')" style="transition:all 0.05s;flex-shrink:0;margin-left:auto">離脱・削除</button></div><div style="display:flex;gap:16px;padding:2px 0;border-bottom:1px solid #e5e7eb"><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">ID:</label><input value="'+(p.id||'')+'" onchange="updHeader('+i+',\'id\',this.value)" inputmode="numeric" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">氏名:</label><input value="'+(p.name||'')+'" onchange="updHeader('+i+',\'name\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div></div><div style="display:flex;gap:16px;padding-top:2px"><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">導入日:</label><input type="date" value="'+(p.startDate||'')+'" onchange="updHeader('+i+',\'startDate\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">導入疾患:</label><input value="'+(p.disease||'')+'" onchange="updHeader('+i+',\'disease\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px"></div><div style="display:flex;align-items:center;gap:8px;flex:1"><label style="font-weight:600;font-size:13px;color:#6b7280;white-space:nowrap">呼吸器:</label><select onchange="updHeader('+i+',\'ventilatorId\',this.value)" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px">'+ventOpts+'</select></div></div></div>';if(!isNew){h+='<div style="display:flex;gap:20px;">';}else{h+='<div style="margin-top:20px;text-align:center"><button class="btn btn-primary" onclick="copyPrev('+i+')" style="padding:10px 24px">新規記録を開始</button></div><div style="display:none">';}h+='<div style="flex:1;"><table><colgroup><col class="col-label"><col class="col-data"><col class="col-data"><col class="col-data"></colgroup><thead><tr><th>項目</th><th colspan="3">記録</th></tr><tr class="day-header" id="hdr-'+i+'"><th>回診日</th>';for(let e=0;e<ec;e++)h+='<th class="empty-col"></th>';dr.forEach((r,j)=>{const ri=p.records.length-dc+j,l=j===dr.length-1;const dayNum=r.date?getDayNumber(p.startDate,r.date):(ri+1);h+=l?'<th><div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div>Day '+dayNum+'<br><span>'+(r.date||'未入力')+'</span></div><button class="btn btn-primary" onclick="copyPrev('+i+')" style="padding:6px 12px;font-size:12px;transition:all 0.05s">コピー/新規</button></div></th>':'<th><div>Day '+dayNum+'<br><span>'+(r.date||'未入力')+'</span></div></th>'});h+='</tr></thead><tbody id="tb-nppv-'+i+'"></tbody></table></div></div></div>';cnt.innerHTML=h;updateNPPVTb(i,p)}
+function updateNPPVTb(i,p){const dc=Math.min(p.records.length,3),dr=p.records.slice(-dc),ec=3-dc,tb=document.getElementById('tb-nppv-'+i);if(!tb)return;const h=[];h.push('<tr><td class="item-label">日付</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;h.push('<td><input type="date" value="'+(r.date||'')+'" onchange="updDate('+i+','+ri+',this.value)"></td>')});h.push('</tr><tr><td class="item-label">時間</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;h.push('<td><input value="'+(r.time||'')+'" placeholder="HH:MM" onchange="upd('+i+','+ri+',\'time\',this.value)"></td>')});h.push('</tr><tr><td class="category-header" colspan="4">設定値</td></tr>');[['モード','mode','text'],['FiO2 (%)','fio2','number']].forEach(([l,f,t])=>{h.push('<tr><td class="item-label">'+l+'</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const im=t==='number'?' inputmode="numeric"':'';const ventilator=VENTILATORS.find(v=>v.id===p.ventilatorId);const isHFNCOnly=ventilator&&(ventilator.type==='airvo2'||ventilator.type==='maxventury');const hasVentilator=p.ventilatorId&&p.ventilatorId!=='';const isLastColumn=j===dr.length-1;if(f==='mode'){if(isHFNCOnly){h.push('<td style="background:#f0f9ff;color:#0369a1;font-weight:600">HFNC</td>')}else if(!hasVentilator){h.push('<td style="background:#fef2f2;color:#991b1b">呼吸器を選択</td>')}else{if(isLastColumn){h.push('<td><button onclick="openModeModal('+i+','+ri+')" style="width:100%;padding:8px;background:#fff;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;transition:all 0.05s">'+(r[f]||'選択')+'</button></td>')}else{h.push('<td>'+(r[f]||'-')+'</td>')}}}else{h.push('<td><input type="'+t+'" value="'+(r[f]||'')+'" onchange="upd('+i+','+ri+',\''+f+'\',this.value)"'+im+'></td>')}});h.push('</tr>')});h.push('<tr><td class="category-header" colspan="4">確認事項</td></tr><tr><td class="item-label">精製水残量</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;h.push('<td><input type="checkbox"'+(r.waterOK?' checked':'')+' onchange="upd('+i+','+ri+',\'waterOK\',this.checked)"></td>')});h.push('</tr><tr><td class="item-label">物品</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;h.push('<td><div style="display:flex;gap:8px;justify-content:center;align-items:center"><label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox"'+(r.supplyOK?' checked':'')+' onchange="handleSupplyOK('+i+','+ri+',this.checked)" style="width:16px;height:16px">OK</label><label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" class="ng-check"'+(r.supplyNG?' checked':'')+' onchange="handleSupplyNG('+i+','+ri+',this.checked)" style="width:16px;height:16px">NG</label></div></td>')});h.push('</tr><tr><td class="item-label">確認者</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;h.push('<td><input value="'+(r.checker||'')+'" onchange="upd('+i+','+ri+',\'checker\',this.value)"></td>')});h.push('</tr>');tb.innerHTML=h.join('')}
+function updateTb(i,p){const dc=Math.min(p.records.length,3),dr=p.records.slice(-dc),ec=3-dc,tb=document.getElementById('tb-'+i);if(!tb)return;const h=[];h.push('<tr><td class="item-label">日付</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const isLast=j===dr.length-1;h.push('<td><input type="date" value="'+(r.date||'')+'" onchange="updDate('+i+','+ri+',this.value)"'+(isLast?'':' disabled style="background:#f3f4f6;color:#6b7280"')+'></td>')});h.push('</tr><tr><td class="item-label">時間</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const isLast=j===dr.length-1;h.push('<td><input value="'+(r.time||'')+'" placeholder="HH:MM" onchange="upd('+i+','+ri+',\'time\',this.value)"'+(isLast?'':' disabled style="background:#f3f4f6;color:#6b7280"')+'></td>')});h.push('</tr><tr><td class="category-header" colspan="4">設定値</td></tr>');[['モード','mode','text'],['TV (mL) / Pi (mbar)','tv','number'],['RR (回/分)','rr','number'],['FiO2 (%)','fio2','number'],['Ti (秒)','ti','text'],['PS (cmH2O)','ps','number'],['PEEP (cmH2O)','peep','number']].forEach(([l,f,t])=>{h.push('<tr><td class="item-label">'+l+'</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j,m=r.mode||'';const isLastColumn=j===dr.length-1;let d=(f==='rr')&&(m==='PSV'||m==='CPAP'||m==='CPAP/PS'||m==='SPN-CPAP/PS')||f==='ti'&&(m==='PSV'||m==='CPAP'||m==='PRVC'||m==='CPAP/PS'||m==='SPN-CPAP/PS')||f==='tv'&&(m==='CPAP')||f==='ps'&&(m==='A/C'||m==='PRVC'||m==='APRV'||m==='VC-AC'||m==='PC-AC'||m==='IPPV'||m.includes('APRV'));const im=t==='number'?' inputmode="numeric"':'';const readonly=isLastColumn?'':' disabled style="background:#f3f4f6;color:#6b7280"';if(f==='mode'){if(isLastColumn){const hasVentilator=p.ventilatorId&&p.ventilatorId!=='';h.push(!hasVentilator?'<td style="background:#fef2f2;color:#991b1b">呼吸器を選択</td>':'<td><button onclick="openModeModal('+i+','+ri+')" style="width:100%;padding:8px;background:#fff;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;transition:all 0.05s">'+(r[f]||'選択')+'</button></td>')}else{h.push('<td style="background:#f3f4f6;color:#6b7280">'+(r[f]||'-')+'</td>')}}else{h.push('<td><input type="'+t+'" value="'+(r[f]||'')+'" onchange="upd('+i+','+ri+',\''+f+'\',this.value)"'+(d?' disabled':'')+im+readonly+'></td>')}});h.push('</tr>')});h.push('<tr><td class="category-header" colspan="4">測定値</td></tr>');[['PIP (cmH2O)','pip'],['Vte (mL)','vte'],['RR (回/分)','rrM'],['SpO2 (%)','spo2']].forEach(([l,f])=>{h.push('<tr><td class="item-label">'+l+'</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const isLast=j===dr.length-1;const readonly=isLast?'':' disabled style="background:#f3f4f6;color:#6b7280"';h.push('<td><input type="number" inputmode="numeric" value="'+(r[f]||'')+'" onchange="upd('+i+','+ri+',\''+f+'\',this.value)"'+readonly+'></td>')});h.push('</tr>')});h.push('<tr><td class="item-label">プラトー圧</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach(r=>{const v=r.pip?(parseFloat(r.pip)*0.85).toFixed(1):'';h.push('<td style="background:#f0f9ff;color:#0369a1;font-weight:600">'+(v||'-')+'</td>')});h.push('</tr><tr><td class="item-label">肺コンプライアンス</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach(r=>{let v='';if(r.vte&&r.pip&&r.peep){const pl=parseFloat(r.pip)*0.85,vt=parseFloat(r.vte),pe=parseFloat(r.peep);if(pl>pe)v=(vt/(pl-pe)).toFixed(1)}h.push('<td style="background:#f0f9ff;color:#0369a1;font-weight:600">'+(v||'-')+'</td>')});h.push('</tr><tr><td class="category-header" colspan="4">鎮静・鎮痛<button onclick="showSedMenu('+i+')" style="margin-left:10px;padding:4px 10px;background:#3b82f6;color:white;border:none;border-radius:4px;cursor:pointer;transition:all 0.05s">+</button></td></tr>');const ld=dr[dr.length-1],ms=ld.sedations?ld.sedations.length:0;for(let si=0;si<ms;si++){h.push('<tr><td class="item-label" style="background:#dcfce7">鎮静薬'+(si+1)+'<button onclick="rmSed('+i+','+(p.records.length-1)+','+si+')" style="margin-left:8px;padding:2px 8px;background:#ef4444;color:white;border:none;border-radius:4px;cursor:pointer;font-size:11px;transition:all 0.05s">×</button></td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j,l=j===dr.length-1;if(r.sedations&&r.sedations[si]){const s=r.sedations[si];if(s.discontinued){h.push('<td style="background:#e5e7eb;color:#6b7280;text-align:center;font-weight:600">中止</td>')}else if(l){h.push('<td style="background:#dcfce7"><select onchange="updSed('+i+','+ri+','+si+',\'drug\',this.value)" style="width:100%;min-width:140px;background:#dcfce7"><option value="">選択</option><option'+(s.drug==='デクスメデトミジン'?' selected':'')+'>デクスメデトミジン</option><option'+(s.drug==='ミダゾラム'?' selected':'')+'>ミダゾラム</option><option'+(s.drug==='プロポフォール'?' selected':'')+'>プロポフォール</option></select></td>')}else{h.push('<td style="min-width:140px;background:#dcfce7;color:#6b7280">'+(s.drug||'-')+'</td>')}}else{h.push('<td style="background:#dcfce7">-</td>')}});h.push('</tr><tr><td class="item-label" style="background:#dcfce7">鎮静薬'+(si+1)+'投与量</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j,l=j===dr.length-1;if(r.sedations&&r.sedations[si]){const s=r.sedations[si];if(s.discontinued){h.push('<td style="background:#e5e7eb;color:#6b7280;text-align:center">-</td>')}else if(l){h.push('<td style="background:#dcfce7"><input value="'+(s.dose||'')+'" placeholder="例: 0.5μg/kg/hr" inputmode="decimal" onchange="updSed('+i+','+ri+','+si+',\'dose\',this.value)" style="min-width:140px;background:#dcfce7"></td>')}else{h.push('<td style="min-width:140px;background:#dcfce7;color:#6b7280">'+(s.dose||'-')+'</td>')}}else{h.push('<td style="background:#dcfce7">-</td>')}});h.push('</tr>')}const ma=ld.analgesics?ld.analgesics.length:0;for(let ai=0;ai<ma;ai++){h.push('<tr><td class="item-label" style="background:#fce7f3">鎮痛薬'+(ai+1)+'<button onclick="rmAna('+i+','+(p.records.length-1)+','+ai+')" style="margin-left:8px;padding:2px 8px;background:#ef4444;color:white;border:none;border-radius:4px;cursor:pointer;font-size:11px;transition:all 0.05s">×</button></td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j,l=j===dr.length-1;if(r.analgesics&&r.analgesics[ai]){const a=r.analgesics[ai];if(a.discontinued){h.push('<td style="background:#e5e7eb;color:#6b7280;text-align:center;font-weight:600">中止</td>')}else if(l){h.push('<td style="background:#fce7f3"><select onchange="updAna('+i+','+ri+','+ai+',\'drug\',this.value)" style="width:100%;min-width:140px;background:#fce7f3"><option value="">選択</option><option'+(a.drug==='フェンタニル'?' selected':'')+'>フェンタニル</option><option'+(a.drug==='レミフェンタニル'?' selected':'')+'>レミフェンタニル</option><option'+(a.drug==='モルヒネ'?' selected':'')+'>モルヒネ</option></select></td>')}else{h.push('<td style="min-width:140px;background:#fce7f3;color:#6b7280">'+(a.drug||'-')+'</td>')}}else{h.push('<td style="background:#fce7f3">-</td>')}});h.push('</tr><tr><td class="item-label" style="background:#fce7f3">鎮痛薬'+(ai+1)+'投与量</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j,l=j===dr.length-1;if(r.analgesics&&r.analgesics[ai]){const a=r.analgesics[ai];if(a.discontinued){h.push('<td style="background:#e5e7eb;color:#6b7280;text-align:center">-</td>')}else if(l){h.push('<td style="background:#fce7f3"><input value="'+(a.dose||'')+'" placeholder="例: 1μg/kg/hr" inputmode="decimal" onchange="updAna('+i+','+ri+','+ai+',\'dose\',this.value)" style="min-width:140px;background:#fce7f3"></td>')}else{h.push('<td style="min-width:140px;background:#fce7f3;color:#6b7280">'+(a.dose||'-')+'</td>')}}else{h.push('<td style="background:#fce7f3">-</td>')}});h.push('</tr>')}h.push('<tr><td class="category-header" colspan="4">確認事項</td></tr><tr><td class="item-label">カフ圧</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const isLast=j===dr.length-1;h.push('<td><input type="checkbox"'+(r.cuff?' checked':'')+' onchange="upd('+i+','+ri+',\'cuff\',this.checked)"'+(isLast?'':' disabled style="opacity:0.5"')+'></td>')});h.push('</tr><tr><td class="item-label">物品</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const isLast=j===dr.length-1;if(isLast){h.push('<td><div style="display:flex;gap:8px;justify-content:center;align-items:center"><label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox"'+(r.supplyOK?' checked':'')+' onchange="handleSupplyOK('+i+','+ri+',this.checked)" style="width:16px;height:16px">OK</label><label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" class="ng-check"'+(r.supplyNG?' checked':'')+' onchange="handleSupplyNG('+i+','+ri+',this.checked)" style="width:16px;height:16px">NG</label></div></td>')}else{const status=r.supplyOK?'OK':r.supplyNG?'NG':'-';h.push('<td style="background:#f3f4f6;color:#6b7280;text-align:center">'+status+'</td>')}});h.push('</tr><tr><td class="item-label">確認者</td>');for(let e=0;e<ec;e++)h.push('<td class="empty-col"></td>');dr.forEach((r,j)=>{const ri=p.records.length-dc+j;const isLast=j===dr.length-1;const readonly=isLast?'':' disabled style="background:#f3f4f6;color:#6b7280"';h.push('<td><input value="'+(r.checker||'')+'" onchange="upd('+i+','+ri+',\'checker\',this.value)"'+readonly+'></td>')});h.push('</tr>');tb.innerHTML=h.join('')}
+function upd(i,ri,k,v){
+if(!st.patients[i]||!st.patients[i].records[ri])return;
+// 数値検証
+if(k==='fio2'){
+v=formatFiO2(v);
+}else if(k==='ti'||k==='ps'||k==='peep'){
+v=formatDecimal1(v);
+}else if(k==='tv'){
+v=validateAndFormatNumber(v,0,2000,0);
+}else if(k==='rr'||k==='rrM'){
+v=validateAndFormatNumber(v,0,100,0);
+}else if(k==='pip'){
+v=validateAndFormatNumber(v,0,100,0);
+}else if(k==='vte'){
+v=validateAndFormatNumber(v,0,3000,0);
+}else if(k==='spo2'){
+v=validateAndFormatNumber(v,0,100,0);
+}
+st.patients[i].records[ri][k]=v;
+saveNow();
+updateTb(i,st.patients[i]);
+}
+function updHeader(i,k,v){
+if(k==='room'){
+v=validateRoom(v);
+}
+st.patients[i][k]=v;
+saveNow();
+renderGrid();
+const cnt=document.getElementById('patient-'+i);
+if(cnt)renderFull(i,st.patients[i],cnt);
+}
+
+function initGoogleDrive(){
+  const token=localStorage.getItem('gdrive:token');
+  const fileId=localStorage.getItem('gdrive:fileId');
+  if(token){
+    gdriveToken=token;
+    gdriveFileId=fileId;
+    document.getElementById('gdrive-btn').textContent='☁️ 同期有効';
+    document.getElementById('gdrive-btn').style.background='#34a853';
+    startAutoSync();
+    setTimeout(()=>{syncFromGoogleDrive()},1000);
+  }
+}
+
+function toggleGoogleDrive(){
+  if(gdriveToken){
+    if(confirm('Google Drive連携を解除しますか？\n\n解除すると自動同期が停止します。')){
+      gdriveToken=null;
+      gdriveFileId=null;
+      localStorage.removeItem('gdrive:token');
+      localStorage.removeItem('gdrive:fileId');
+      stopAutoSync();
+      document.getElementById('gdrive-btn').textContent='☁️ Google Drive連携';
+      document.getElementById('gdrive-btn').style.background='#4285f4';
+      updateSyncStatus('none');
+      alert('Google Drive連携を解除しました');
+    }
+  }else{
+    authenticateGoogleDrive();
+  }
+}
+
+function authenticateGoogleDrive(){
+  const clientId='YOUR_CLIENT_ID.apps.googleusercontent.com';
+  const redirectUri=window.location.origin+window.location.pathname;
+  const scope='https://www.googleapis.com/auth/drive.file';
+  const authUrl='https://accounts.google.com/o/oauth2/v2/auth?client_id='+clientId+'&redirect_uri='+encodeURIComponent(redirectUri)+'&response_type=token&scope='+encodeURIComponent(scope);
+  
+  if(clientId==='YOUR_CLIENT_ID.apps.googleusercontent.com'){
+    alert('Google Drive連携の初期設定が必要です。\n\nGOOGLE_DRIVE_SETUP.mdを参照して、\nOAuth 2.0クライアントIDを取得してください。\n\n現在のリダイレクトURI:\n'+redirectUri);
+  }else{
+    window.location.href=authUrl;
+  }
+}
+
+function handleAuthCallback(){
+  const hash=window.location.hash;
+  if(hash.includes('access_token')){
+    const params=new URLSearchParams(hash.substring(1));
+    const token=params.get('access_token');
+    if(token){
+      gdriveToken=token;
+      localStorage.setItem('gdrive:token',token);
+      document.getElementById('gdrive-btn').textContent='☁️ 同期有効';
+      document.getElementById('gdrive-btn').style.background='#34a853';
+      window.location.hash='';
+      startAutoSync();
+      syncToGoogleDrive();
+      alert('✅ Google Drive連携が完了しました！\n\n自動同期を開始します。\n・データ保存時に自動同期\n・5分ごとに定期同期\n・オンライン復帰時に同期');
+    }
+  }
+}
+
+function startAutoSync(){
+  if(syncInterval)return;
+  
+  // 5分ごとに同期
+  syncInterval=setInterval(()=>{
+    if(navigator.onLine&&gdriveToken){
+      syncToGoogleDrive();
+    }
+  },5*60*1000);
+  
+  // オンライン復帰時に同期
+  window.addEventListener('online',()=>{
+    if(gdriveToken){
+      updateSyncStatus('syncing');
+      syncFromGoogleDrive();
+    }
+  });
+  
+  // オフライン時の表示
+  window.addEventListener('offline',()=>{
+    updateSyncStatus('offline');
+  });
+}
+
+function stopAutoSync(){
+  if(syncInterval){
+    clearInterval(syncInterval);
+    syncInterval=null;
+  }
+}
+
+function syncToGoogleDrive(){
+  if(!gdriveToken){
+    updateSyncStatus('none');
+    return;
+  }
+  
+  if(!navigator.onLine){
+    updateSyncStatus('offline');
+    return;
+  }
+  
+  updateSyncStatus('syncing');
+  
+  const data={
+    patients:st.patients,
+    checker:st.checker,
+    lastSync:new Date().toISOString()
+  };
+  
+  const content=JSON.stringify(data,null,2);
+  const metadata={
+    name:GDRIVE_FILE_NAME,
+    mimeType:'application/json'
+  };
+  
+  const form=new FormData();
+  form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}));
+  form.append('file',new Blob([content],{type:'application/json'}));
+  
+  const url=gdriveFileId
+    ?'https://www.googleapis.com/upload/drive/v3/files/'+gdriveFileId+'?uploadType=multipart'
+    :'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+  const method=gdriveFileId?'PATCH':'POST';
+  
+  fetch(url,{
+    method:method,
+    headers:{'Authorization':'Bearer '+gdriveToken},
+    body:form
+  })
+  .then(r=>r.json())
+  .then(result=>{
+    if(result.id&&!gdriveFileId){
+      gdriveFileId=result.id;
+      localStorage.setItem('gdrive:fileId',result.id);
+    }
+    const now=new Date();
+    lastSyncTime=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+    updateSyncStatus('synced');
+    console.log('Google Driveに同期完了',lastSyncTime);
+  })
+  .catch(e=>{
+    console.error('同期エラー:',e);
+    updateSyncStatus('error');
+    if(e.message&&e.message.includes('401')){
+      gdriveToken=null;
+      localStorage.removeItem('gdrive:token');
+      document.getElementById('gdrive-btn').textContent='☁️ Google Drive連携';
+      document.getElementById('gdrive-btn').style.background='#4285f4';
+      alert('⚠️ 認証が切れました。\n\n再度「Google Drive連携」ボタンをクリックして\nログインし直してください。');
+    }
+  });
+}
+
+function mergePatients(localPatients,remotePatients){
+  const merged=[];
+  const processedIds=new Set();
+  const allPatients=[...localPatients,...remotePatients];
+  allPatients.forEach(p=>{
+    if(!p.id)return;
+    if(processedIds.has(p.id))return;
+    processedIds.add(p.id);
+    const localP=localPatients.find(lp=>lp.id===p.id);
+    const remoteP=remotePatients.find(rp=>rp.id===p.id);
+    if(localP&&remoteP){
+      const localLastUpdate=localP.records&&localP.records.length>0?new Date(localP.records[localP.records.length-1].date||0):new Date(0);
+      const remoteLastUpdate=remoteP.records&&remoteP.records.length>0?new Date(remoteP.records[remoteP.records.length-1].date||0):new Date(0);
+      merged.push(localLastUpdate>=remoteLastUpdate?localP:remoteP);
+    }else{
+      merged.push(localP||remoteP);
+    }
+  });
+  return merged;
+}
+function syncFromGoogleDrive(){
+  if(!gdriveToken||!gdriveFileId){
+    return;
+  }
+  if(!navigator.onLine){
+    updateSyncStatus('offline');
+    return;
+  }
+  updateSyncStatus('syncing');
+  fetch('https://www.googleapis.com/drive/v3/files/'+gdriveFileId+'?alt=media',{
+    headers:{'Authorization':'Bearer '+gdriveToken}
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    if(data.patients){
+      const currentData=JSON.stringify(st.patients);
+      const newData=JSON.stringify(data.patients);
+      if(currentData!==newData){
+        const localCount=st.patients.length;
+        const remoteCount=data.patients.length;
+        const mergedPatients=mergePatients(st.patients,data.patients);
+        const mergedCount=mergedPatients.length;
+        if(localCount===0){
+          if(confirm('☁️ Google Driveからデータを取得\n\n患者数: '+remoteCount+'名\n\nダウンロードしますか？')){
+            st.patients=data.patients;
+            st.checker=data.checker||'';
+            saveNow();
+            location.reload();
+          }else{
+            updateSyncStatus('synced');
+          }
+        }else if(remoteCount===0){
+          updateSyncStatus('synced');
+        }else{
+          const msg='☁️ データ同期\n\nタブレット: '+localCount+'名\nGoogle Drive: '+remoteCount+'名\n統合後: '+mergedCount+'名\n\n※同じ患者は新しい記録を採用します';
+          const choice=confirm(msg+'\n\n[OK] 統合する\n[キャンセル] 統合しない');
+          if(choice){
+            st.patients=mergedPatients;
+            st.checker=data.checker||st.checker;
+            saveNow();
+            syncToGoogleDrive();
+            location.reload();
+          }else{
+            updateSyncStatus('synced');
+          }
+        }
+      }else{
+        const now=new Date();
+        lastSyncTime=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+        updateSyncStatus('synced');
+      }
+    }
+  })
+  .catch(e=>{
+    console.error('同期エラー:',e);
+    updateSyncStatus('error');
+  });
+}
+
+window.addEventListener('load',function(){
+  handleAuthCallback();
+  initGoogleDrive();
+});
+</script>
+</body>
+</html>
